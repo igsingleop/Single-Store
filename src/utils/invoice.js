@@ -329,7 +329,9 @@ export async function downloadInvoicePDF(order, userDetails = null) {
         scale: 2.5,
         useCORS: true,
         logging: true,
-        letterRendering: true
+        letterRendering: true,
+        scrollY: 0,
+        scrollX: 0
       },
       jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
     };

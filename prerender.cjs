@@ -117,13 +117,16 @@ async function run() {
       const targetUrl = `http://localhost:${PORT}${p}`;
       await page.goto(targetUrl, { waitUntil: 'domcontentloaded' });
 
+      // Wait for database hydration on every page to ensure dynamic components render
+      await page.waitForFunction(() => typeof window.posters !== 'undefined' && window.posters.length > 0, { timeout: 15000 });
+
       // Selector load safeguards
       if (p === '/') {
-        await page.waitForSelector('main', { timeout: 5000 });
+        await page.waitForSelector('main', { state: 'attached', timeout: 5000 });
       } else if (p.startsWith('/product/')) {
-        await page.waitForSelector('h3', { timeout: 5000 });
+        await page.waitForSelector('[aria-label="Close details"]', { state: 'attached', timeout: 5000 });
       } else if (p === '/shop' || p.startsWith('/category/')) {
-        await page.waitForSelector('h2', { timeout: 5000 });
+        await page.waitForSelector('h2', { state: 'attached', timeout: 5000 });
       }
 
       // Read finalized page DOM
