@@ -94,65 +94,66 @@ export async function initDB() {
   if (typeof window === 'undefined') return;
 
   if (isFirebaseConfigured && firestoreDb) {
-    // 1. Seed Posters
+    const isSeeded = localStorage.getItem('singlestore_db_seeded');
+    if (isSeeded === 'true') return;
+
     try {
-      const q = query(collection(firestoreDb, 'posters'));
-      const snapshot = await getDocs(q);
-      if (snapshot.empty) {
+      // Run empty checks for all four collections in parallel to optimize initial database query waterfall
+      const [snapshotPosters, snapshotAdmins, snapshotCoupons, snapshotBanners] = await Promise.all([
+        getDocs(query(collection(firestoreDb, 'posters'))),
+        getDocs(query(collection(firestoreDb, 'admins'))),
+        getDocs(query(collection(firestoreDb, 'coupons'))),
+        getDocs(query(collection(firestoreDb, 'banners')))
+      ]);
+
+      const seedPromises = [];
+
+      // 1. Seed default posters
+      if (snapshotPosters.empty) {
         console.log("Seeding default posters into Firestore...");
         for (const poster of defaultPosters) {
-          await setDoc(doc(firestoreDb, 'posters', String(poster.id)), poster);
+          seedPromises.push(setDoc(doc(firestoreDb, 'posters', String(poster.id)), poster));
         }
-        window.dispatchEvent(new Event('singlestore_db_update'));
       }
-    } catch (e) {
-      console.error("Firestore seeding posters error:", e);
-    }
 
-    // 2. Seed default admin accounts if collection is empty
-    try {
-      const adminsQ = query(collection(firestoreDb, 'admins'));
-      const adminsSnapshot = await getDocs(adminsQ);
-      if (adminsSnapshot.empty) {
+      // 2. Seed default admin accounts
+      if (snapshotAdmins.empty) {
         console.log("Seeding default admin into Firestore...");
         for (const admin of defaultAdmins) {
-          await setDoc(doc(firestoreDb, 'admins', admin.email.toLowerCase()), admin);
+          seedPromises.push(setDoc(doc(firestoreDb, 'admins', admin.email.toLowerCase()), admin));
         }
       }
-    } catch (e) {
-      console.error("Firestore seeding admins error:", e);
-    }
 
-    // 3. Seed default coupons if collection is empty
-    try {
-      const couponsQ = query(collection(firestoreDb, 'coupons'));
-      const couponsSnapshot = await getDocs(couponsQ);
-      if (couponsSnapshot.empty) {
+      // 3. Seed default coupons
+      if (snapshotCoupons.empty) {
         console.log("Seeding default coupons into Firestore...");
         const defaultCoupons = [
           { code: 'SS10', type: 'percentage', value: 10, minAmount: 0 },
           { code: 'WELCOME50', type: 'flat', value: 50, minAmount: 499 }
         ];
         for (const coupon of defaultCoupons) {
-          await setDoc(doc(firestoreDb, 'coupons', coupon.code.toUpperCase()), coupon);
+          seedPromises.push(setDoc(doc(firestoreDb, 'coupons', coupon.code.toUpperCase()), coupon));
         }
       }
-    } catch (e) {
-      console.error("Firestore seeding coupons error:", e);
-    }
 
-    // 4. Seed default banners if collection is empty
-    try {
-      const bannersQ = query(collection(firestoreDb, 'banners'));
-      const bannersSnapshot = await getDocs(bannersQ);
-      if (bannersSnapshot.empty) {
+      // 4. Seed default banners
+      if (snapshotBanners.empty) {
         console.log("Seeding default banners into Firestore...");
         for (const banner of defaultBanners) {
-          await setDoc(doc(firestoreDb, 'banners', String(banner.id)), banner);
+          seedPromises.push(setDoc(doc(firestoreDb, 'banners', String(banner.id)), banner));
         }
       }
+
+      // Execute all write queries concurrently
+      if (seedPromises.length > 0) {
+        await Promise.all(seedPromises);
+        window.dispatchEvent(new Event('singlestore_db_update'));
+      }
+
+      // Mark database as successfully seeded to prevent subsequent checks
+      localStorage.setItem('singlestore_db_seeded', 'true');
     } catch (e) {
-      console.error("Firestore seeding banners error:", e);
+      console.error("Firestore initialization and seeding error:", e);
     }
   } else {
     // LocalStorage fallback
@@ -208,6 +209,9 @@ export async function getPosters() {
       snapshot.forEach(doc => {
         list.push({ ...doc.data(), id: doc.id });
       });
+      if (list.length > 0) {
+        localStorage.setItem(DB_POSTERS_KEY, JSON.stringify(list));
+      }
     } catch (e) {
       console.error("Firestore getPosters error:", e);
       list = safeParse(DB_POSTERS_KEY, defaultPosters);
@@ -469,6 +473,9 @@ export async function getCoupons() {
       snapshot.forEach(doc => {
         list.push(doc.data());
       });
+      if (list.length > 0) {
+        localStorage.setItem(DB_COUPONS_KEY, JSON.stringify(list));
+      }
     } catch (e) {
       console.error("Firestore getCoupons error:", e);
       list = safeParse(DB_COUPONS_KEY, defaultCoupons);
@@ -765,6 +772,9 @@ export async function getBanners() {
       snapshot.forEach(doc => {
         list.push({ ...doc.data(), id: doc.id });
       });
+      if (list.length > 0) {
+        localStorage.setItem(DB_BANNERS_KEY, JSON.stringify(list));
+      }
     } catch (e) {
       console.error("Firestore getBanners error:", e);
       list = safeParse(DB_BANNERS_KEY, defaultBanners);

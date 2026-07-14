@@ -183,10 +183,31 @@ export default function App() {
   });
 
   // Core reactive data states
-  const [posters, setPosters] = useState([]);
-  const [banners, setBanners] = useState(defaultBanners);
+  const [posters, setPosters] = useState(() => {
+    try {
+      const saved = localStorage.getItem('SINGLESTORE_POSTERS');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [banners, setBanners] = useState(() => {
+    try {
+      const saved = localStorage.getItem('SINGLESTORE_BANNERS');
+      return saved ? JSON.parse(saved) : defaultBanners;
+    } catch {
+      return defaultBanners;
+    }
+  });
   const [cart, setCart] = useState([]);
-  const [coupons, setCoupons] = useState([]);
+  const [coupons, setCoupons] = useState(() => {
+    try {
+      const saved = localStorage.getItem('SINGLESTORE_COUPONS');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
   const [appliedCoupon, setAppliedCoupon] = useState(null);
 
   // Wishlist state
@@ -216,30 +237,39 @@ export default function App() {
   // Initialize DB and load data
   useEffect(() => {
     const loadInitialData = async () => {
-      await initDB();
-      const dbPosters = await getPosters();
+      // Run DB initialization in the background without blocking initial queries
+      initDB();
+
+      // Load posters, coupons, and banners in parallel
+      const [dbPosters, dbCoupons, dbBanners] = await Promise.all([
+        getPosters(),
+        getCoupons(),
+        getBanners()
+      ]);
+
       setPosters(dbPosters);
       if (typeof window !== 'undefined') {
         window.posters = dbPosters;
       }
       setCart(getCart());
-      const dbCoupons = await getCoupons();
       setCoupons(dbCoupons);
-      const dbBanners = await getBanners();
       setBanners(dbBanners);
     };
     loadInitialData();
 
     const handleDbUpdate = async () => {
-      const dbPosters = await getPosters();
+      const [dbPosters, dbCoupons, dbBanners] = await Promise.all([
+        getPosters(),
+        getCoupons(),
+        getBanners()
+      ]);
+
       setPosters(dbPosters);
       if (typeof window !== 'undefined') {
         window.posters = dbPosters;
       }
       setCart(getCart());
-      const dbCoupons = await getCoupons();
       setCoupons(dbCoupons);
-      const dbBanners = await getBanners();
       setBanners(dbBanners);
     };
     const handleStorageChange = (e) => {
