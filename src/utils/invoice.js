@@ -195,7 +195,7 @@ export async function downloadInvoicePDF(order, userDetails = null) {
               <div style="margin-top: 15px; font-size: 12px; color: #374151; line-height: 1.5;">
                 <div style="font-weight: 700; color: #111827; font-size: 13px; margin-bottom: 2px;">Single Store</div>
                 <div>Deepak K N</div>
-                <div>No 3, Single Store (SLT), Kavunthapadi Road,</div>
+                <div>No 3, The Single Store (SLT), Kavunthapadi Road,</div>
                 <div>Kanjikovil - 638116</div>
                 <div>Erode</div>
                 <div>Tamil Nadu</div>

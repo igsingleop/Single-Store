@@ -85,7 +85,7 @@ export default function PosterCard({ poster, onSelect, onAddToCart, isWishlisted
         {/* Vendor and Title */}
         <div className="px-1">
           <span className="text-[10px] font-bold text-blue-500 dark:text-blue-400 uppercase tracking-widest">
-            Single Store
+            The Single Store
           </span>
           <h3 className="font-outfit text-base font-bold text-zinc-900 dark:text-white mt-0.5 line-clamp-1 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
             {poster.title}

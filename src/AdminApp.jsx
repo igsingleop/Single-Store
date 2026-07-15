@@ -53,7 +53,7 @@ export default function AdminApp() {
           <div className="flex items-center space-x-2.5">
             <ShieldAlert className="w-5 h-5 text-blue-600 dark:text-blue-400" />
             <span className="font-outfit text-xl font-extrabold tracking-tight bg-gradient-to-r from-blue-600 to-indigo-600 dark:from-blue-400 dark:to-indigo-400 bg-clip-text text-transparent">
-              Single Store Admin.
+              The Single Store Admin.
             </span>
           </div>
 

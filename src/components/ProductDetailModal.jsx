@@ -114,7 +114,7 @@ export default function ProductDetailModal({ posterId, posters, onClose, onAddTo
             <div>
               <div className="flex items-center justify-between mb-2">
                 <span className="text-xs font-bold tracking-widest text-blue-600 dark:text-blue-400 uppercase">
-                  Single Store Exclusive
+                  The Single Store Exclusive
                 </span>
                 <span className="px-2.5 py-0.5 rounded text-[10px] font-semibold bg-blue-100 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300">
                   {poster.category}

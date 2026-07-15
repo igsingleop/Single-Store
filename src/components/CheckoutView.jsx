@@ -166,7 +166,7 @@ export default function CheckoutView({
         key: razorpayKey,
         amount: orderData.amount,
         currency: orderData.currency,
-        name: "Single Store",
+        name: "The Single Store",
         description: "Wall Posters Purchase",
         order_id: orderData.order_id,
         handler: async function (paymentResponse) {

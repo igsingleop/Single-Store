@@ -229,7 +229,7 @@ window.createPosterCard = function (poster) {
             ${hasDiscount ? '<span class="sale-badge">Sale</span>' : ''}
         </div>
         <div class="poster-info">
-            <div class="vendor-text">Single Store</div>
+            <div class="vendor-text">The Single Store</div>
             <h3>${poster.title}</h3>
             <div class="poster-price-wrap">
                 <span class="price-regular">${formatPrice(activePrice)}</span>
@@ -254,7 +254,7 @@ function loadProductDetails() {
 
     document.getElementById('prodImg').src = poster.image;
     document.getElementById('prodTitle').innerText = poster.title;
-    document.getElementById('prodVendor').innerText = "Single Store";
+    document.getElementById('prodVendor').innerText = "The Single Store";
 
     const hasDiscount = poster.discountPrice != null;
     const activePrice = hasDiscount ? parseFloat(poster.discountPrice) : parseFloat(poster.price);

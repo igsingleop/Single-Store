@@ -106,7 +106,7 @@ export default function LoginView({ setView, onLoginSuccess, onAdminLogin }) {
           throw new Error("Please enter your display name.");
         }
         const user = await registerWithEmail(name, email, password);
-        setSuccessMsg('Account created successfully! Welcome to Single Store.');
+        setSuccessMsg('Account created successfully! Welcome to The Single Store.');
         if (onLoginSuccess) onLoginSuccess(user);
         setTimeout(() => setView('home'), 1000);
       } else {
@@ -191,7 +191,7 @@ export default function LoginView({ setView, onLoginSuccess, onAdminLogin }) {
             <span>Premium Art Gallery</span>
           </div>
           <h2 className="font-outfit text-3xl font-extrabold text-zinc-900 dark:text-white">
-            {mode === 'signin' ? 'Welcome Back.' : 'Join Single Store.'}
+            {mode === 'signin' ? 'Welcome Back.' : 'Join TheSingle Store.'}
           </h2>
           <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
             {mode === 'signin'
