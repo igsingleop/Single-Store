@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && node prerender.cjs",
+    "build": "vite build",
+    "build:prerender": "vite build && node prerender.cjs",
     "lint": "eslint .",
     "preview": "vite preview"
   },

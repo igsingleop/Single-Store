@@ -11,6 +11,8 @@ import {
   defaultBanners
 } from './utils/db';
 import { subscribeAuth, logout } from './utils/auth';
+import { updatePageMeta, getPageMeta } from './utils/seo';
+
 
 
 
@@ -234,6 +236,11 @@ export default function App() {
   // Completed order dialog state
   const [completedOrder, setCompletedOrder] = useState(null);
 
+  // Newsletter state
+  const [newsletterEmail, setNewsletterEmail] = useState('');
+  const [newsletterStatus, setNewsletterStatus] = useState(''); // 'success' | 'error' | ''
+
+
   // Initialize DB and load data
   useEffect(() => {
     const loadInitialData = async () => {
@@ -376,6 +383,15 @@ export default function App() {
     }
   }, [currentView]);
 
+  // Update SEO meta tags when view/page changes
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    
+    const meta = getPageMeta(currentView, selectedPosterId, shopCategory, posters);
+    updatePageMeta(meta);
+  }, [currentView, selectedPosterId, shopCategory, posters]);
+
+
   const handleToggleWishlist = (posterId) => {
     setWishlist(prev => {
       if (prev.includes(posterId)) {
@@ -476,6 +492,27 @@ export default function App() {
 
   const formatPrice = (price) => {
     return 'Rs. ' + parseFloat(price).toFixed(2);
+  };
+
+  const handleNewsletterSubmit = (e) => {
+    e.preventDefault();
+    if (!newsletterEmail || !newsletterEmail.includes('@')) {
+      setNewsletterStatus('error');
+      setToastMessage('Please enter a valid email address');
+      setToastVisible(true);
+      setTimeout(() => setToastVisible(false), 3000);
+      return;
+    }
+    
+    // Simulate newsletter signup (in production, this would call an API)
+    setNewsletterStatus('success');
+    setToastMessage('Successfully subscribed to newsletter!');
+    setToastVisible(true);
+    setTimeout(() => {
+      setToastVisible(false);
+      setNewsletterStatus('');
+    }, 3000);
+    setNewsletterEmail('');
   };
 
   if (currentView === 'admin' && adminSession) {
@@ -868,21 +905,24 @@ export default function App() {
             <p className="text-xs text-zinc-500 dark:text-zinc-400">
               Get notified of exclusive discounts and hot category drops!
             </p>
-            <div className="flex items-center relative">
+            <form onSubmit={handleNewsletterSubmit} className="flex items-center relative">
               <input
                 type="email"
                 placeholder="email@example.com"
+                value={newsletterEmail}
+                onChange={(e) => setNewsletterEmail(e.target.value)}
+                required
                 className="w-full pl-3 pr-10 py-2 text-xs rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-800 dark:text-zinc-100 shadow-neo-in focus:outline-none"
               />
-              <button className="absolute right-1 p-1.5 rounded-lg bg-blue-600 text-white">
+              <button type="submit" className="absolute right-1 p-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white transition-colors">
                 <Mail className="w-3.5 h-3.5" />
               </button>
-            </div>
+            </form>
           </div>
         </div>
 
         <div className="max-w-7xl mx-auto pt-8 mt-8 border-t border-zinc-200/50 dark:border-zinc-800/50 flex flex-col sm:flex-row items-center justify-between text-[11px] text-zinc-400 dark:text-zinc-500 gap-4">
-          <span>&copy; {new Date().getFullYear()} SingleStore Premium Wall Art. All rights reserved.</span>
+          <span>&copy; {new Date().getFullYear()} The Single Store. All rights reserved.</span>
           <div className="flex space-x-4">
             <span className="hover:underline cursor-pointer">Privacy Policy</span>
             <span className="hover:underline cursor-pointer">Refund Policy</span>

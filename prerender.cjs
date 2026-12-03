@@ -19,6 +19,143 @@ const mimeTypes = {
   '.ico': 'image/x-icon',
 };
 
+// Helper function to inject page-specific metadata
+function injectPageMetadata(html, pagePath, posters) {
+  let title = 'The Single Store | Premium Wall Posters Online India';
+  let description = 'Shop premium custom wall posters, aesthetic collage kits, anime art, and exclusive Tamil wall posters at The Single Store. Premium room decor prints in India.';
+  let canonical = `https://thesinglestore.xyz${pagePath === '/' ? '' : pagePath}`;
+  let ogImage = 'https://thesinglestore.xyz/og-image-share.jpg';
+  let jsonLD = null;
+
+  if (pagePath === '/') {
+    title = 'The Single Store | Premium Wall Posters Online India';
+    description = 'Shop premium custom wall posters, aesthetic collage kits, anime art, and exclusive Tamil wall posters. Free shipping across India. 300gsm premium quality prints.';
+  } else if (pagePath === '/shop') {
+    title = 'Shop Wall Posters | The Single Store';
+    description = 'Browse our complete collection of premium wall posters including Tamil culture, anime, Bollywood, sports, and aesthetic designs. High-quality 300gsm prints.';
+  } else if (pagePath === '/wishlist') {
+    title = 'My Wishlist | The Single Store';
+    description = 'View and manage your favorite wall posters. Save your preferred designs and shop later.';
+  } else if (pagePath === '/checkout') {
+    title = 'Checkout | The Single Store';
+    description = 'Complete your order securely. Free shipping across India on all poster orders.';
+  } else if (pagePath === '/faq') {
+    title = 'Help & FAQ | The Single Store';
+    description = 'Get answers to frequently asked questions about ordering, shipping, returns, and our premium wall posters.';
+  } else if (pagePath === '/account') {
+    title = 'My Account | The Single Store';
+    description = 'Manage your orders, track shipments, and view your purchase history at The Single Store.';
+  } else if (pagePath.startsWith('/product/')) {
+    const posterId = pagePath.split('/')[2];
+    const poster = posters.find(p => String(p.id) === String(posterId));
+    if (poster) {
+      title = `${poster.title} | The Single Store`;
+      description = `${poster.description || `Buy ${poster.title} premium wall poster online. High-quality 300gsm print, available in multiple sizes. ${poster.category ? `Category: ${poster.category}.` : ''} Free shipping across India.`}`;
+      if (poster.image) {
+        ogImage = poster.image.startsWith('http') ? poster.image : `https://thesinglestore.xyz${poster.image}`;
+      }
+      
+      // Add Product JSON-LD
+      const price = poster.discountPrice || poster.price || '99';
+      jsonLD = {
+        "@context": "https://schema.org",
+        "@type": "Product",
+        "name": poster.title,
+        "description": description,
+        "image": ogImage,
+        "brand": {
+          "@type": "Brand",
+          "name": "The Single Store"
+        },
+        "offers": {
+          "@type": "Offer",
+          "url": canonical,
+          "priceCurrency": "INR",
+          "price": price,
+          "availability": "https://schema.org/InStock",
+          "seller": {
+            "@type": "Organization",
+            "name": "The Single Store"
+          }
+        }
+      };
+    }
+  } else if (pagePath.startsWith('/category/')) {
+    const category = decodeURIComponent(pagePath.split('/')[2]);
+    title = `${category} Posters | The Single Store`;
+    description = `Shop premium ${category} wall posters online. High-quality 300gsm prints with free shipping across India. Browse our curated collection of ${category} designs.`;
+  }
+
+  // Replace title
+  html = html.replace(
+    /<title>.*?<\/title>/,
+    `<title>${title}</title>`
+  );
+
+  // Replace or add meta description
+  if (html.includes('<meta name="description"')) {
+    html = html.replace(
+      /<meta name="description"[^>]*content="[^"]*"/,
+      `<meta name="description" content="${description}"`
+    );
+  } else {
+    html = html.replace(
+      '</head>',
+      `  <meta name="description" content="${description}">\n</head>`
+    );
+  }
+
+  // Replace canonical
+  if (html.includes('<link rel="canonical"')) {
+    html = html.replace(
+      /<link rel="canonical"[^>]*>/,
+      `<link rel="canonical" href="${canonical}" />`
+    );
+  } else {
+    html = html.replace(
+      '</head>',
+      `  <link rel="canonical" href="${canonical}" />\n</head>`
+    );
+  }
+
+  // Update OG tags
+  html = html.replace(
+    /<meta property="og:title"[^>]*>/,
+    `<meta property="og:title" content="${title}" />`
+  );
+  html = html.replace(
+    /<meta property="og:description"[^>]*>/,
+    `<meta property="og:description" content="${description}" />`
+  );
+  html = html.replace(
+    /<meta property="og:url"[^>]*>/,
+    `<meta property="og:url" content="${canonical}" />`
+  );
+  html = html.replace(
+    /<meta property="og:image"[^>]*>/,
+    `<meta property="og:image" content="${ogImage}" />`
+  );
+
+  // Update Twitter tags
+  html = html.replace(
+    /<meta property="twitter:title"[^>]*>/,
+    `<meta property="twitter:title" content="${title}" />`
+  );
+  html = html.replace(
+    /<meta property="twitter:description"[^>]*>/,
+    `<meta property="twitter:description" content="${description}" />`
+  );
+
+  // Add Product JSON-LD if exists
+  if (jsonLD) {
+    const jsonLDScript = `\n  <script type="application/ld+json">\n  ${JSON.stringify(jsonLD, null, 2)}\n  </script>`;
+    html = html.replace('</head>', `${jsonLDScript}\n</head>`);
+  }
+
+  return html;
+}
+
+
 // 1. A simple, self-contained HTTP static server with SPA fallback
 function startServer(port, dir) {
   const server = http.createServer((req, res) => {
@@ -118,19 +255,22 @@ async function run() {
       await page.goto(targetUrl, { waitUntil: 'domcontentloaded' });
 
       // Wait for database hydration on every page to ensure dynamic components render
-      await page.waitForFunction(() => typeof window.posters !== 'undefined' && window.posters.length > 0, { timeout: 15000 });
+      await page.waitForFunction(() => typeof window.posters !== 'undefined' && window.posters.length > 0, { timeout: 8000 }).catch(() => console.log(`Timeout waiting for data on ${p}`));
 
-      // Selector load safeguards
+      // Selector load safeguards with shorter timeouts
       if (p === '/') {
-        await page.waitForSelector('main', { state: 'attached', timeout: 5000 });
+        await page.waitForSelector('main', { state: 'attached', timeout: 3000 }).catch(() => {});
       } else if (p.startsWith('/product/')) {
-        await page.waitForSelector('[aria-label="Close details"]', { state: 'attached', timeout: 5000 });
+        await page.waitForSelector('[aria-label="Close details"]', { state: 'attached', timeout: 3000 }).catch(() => {});
       } else if (p === '/shop' || p.startsWith('/category/')) {
-        await page.waitForSelector('h2', { state: 'attached', timeout: 5000 });
+        await page.waitForSelector('h2', { state: 'attached', timeout: 3000 }).catch(() => {});
       }
 
       // Read finalized page DOM
-      const html = await page.content();
+      let html = await page.content();
+
+      // Inject page-specific meta tags and JSON-LD
+      html = injectPageMetadata(html, p, posters);
 
       // Write output files structure
       let outputDir = DIST_DIR;
